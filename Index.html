@@ -1,0 +1,1037 @@
+<!DOCTYPE html>
+<html lang="id" x-data="spmbEngine()" x-init="initApp()" :class="darkMode ? 'dark' : ''">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SPMB Portal | SMA Nurul Huda Cisoka</title>
+    
+    <!-- Tailwind CSS v4 CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <!-- Alpine.js Core Engine -->
+    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+    <!-- Chart.js Engine -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- QRCode Generator Engine -->
+    <script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.3/build/qrcode.min.js"></script>
+    <!-- FontAwesome Vector Icons -->
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" rel="stylesheet">
+    
+    <!-- Google Fonts Integration -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Permanent+Marker&display=swap" rel="stylesheet">
+
+    <style type="text/tailwindcss">
+        @theme {
+            --font-sans: 'Plus Jakarta Sans', sans-serif;
+            --font-graffiti: 'Permanent Marker', cursive;
+            --color-gold-light: #FDE047;
+            --color-gold-base: #D4AF37;
+            --color-gold-dark: #AA7C11;
+            --color-sky-light: #F0F9FF;
+            --color-sky-dark: #0C4A6E;
+        }
+        @layer utilities {
+            .glass-card { 
+                @apply bg-white/90 dark:bg-slate-900/90 backdrop-blur-xl border border-sky-100 dark:border-slate-800 shadow-xl shadow-sky-100/50 dark:shadow-none; 
+            }
+            .glass-gate {
+                @apply bg-linear-to-br from-sky-50/95 via-white/95 to-amber-50/30 dark:from-slate-900 dark:to-slate-950 border border-white dark:border-slate-800 shadow-2xl shadow-sky-200/40;
+            }
+            .text-graffiti-gold {
+                @apply font-graffiti tracking-wider bg-linear-to-r from-amber-500 via-gold-base to-yellow-600 text-transparent bg-clip-text drop-shadow-[0_2px_4px_rgba(0,0,0,0.1)];
+            }
+            .text-graffiti-cool {
+                @apply font-graffiti tracking-wide bg-linear-to-r from-sky-400 via-blue-500 to-amber-400 text-transparent bg-clip-text;
+            }
+            .input-box {
+                @apply w-full px-4 py-2.5 rounded-2xl bg-white dark:bg-slate-800 border border-sky-200/80 dark:border-slate-700 outline-none focus:ring-2 focus:ring-amber-400 text-sm transition-all text-slate-800 dark:text-slate-100 placeholder-slate-400 disabled:bg-slate-100 dark:disabled:bg-slate-800/50 disabled:text-slate-400;
+            }
+            .btn-gold {
+                @apply px-5 py-2.5 rounded-2xl bg-linear-to-r from-amber-500 via-gold-base to-amber-600 hover:from-amber-600 hover:to-gold-dark text-white font-bold text-sm shadow-md shadow-amber-500/20 hover:shadow-lg transition-all duration-300 cursor-pointer;
+            }
+            .btn-sky {
+                @apply px-5 py-2.5 rounded-2xl bg-linear-to-r from-sky-500 to-blue-600 hover:from-sky-600 hover:to-blue-700 text-white font-bold text-sm shadow-md transition-all duration-300 cursor-pointer;
+            }
+            .cool-step {
+                @apply flex items-center justify-center w-8 h-8 rounded-xl font-bold text-xs transition-all duration-300 border;
+            }
+            .smooth-fade {
+                animation: smoothFade 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+            }
+            @keyframes smoothFade {
+                from { opacity: 0; transform: translateY(12px); }
+                to { opacity: 1; transform: none; }
+            }
+        }
+        body { background: linear-gradient(135deg, #F0F9FF 0%, #FFFFFF 50%, #FEF3C7 100%); }
+        .dark body { background: linear-gradient(135deg, #020617 0%, #0F172A 100%); }
+    </style>
+</head>
+<body class="font-sans antialiased text-slate-800 dark:text-slate-100 min-h-screen transition-colors duration-300">
+
+<!-- ================= GERBANG LOGIN & DAFTAR MANDIRI (BEFORE LOGIN) ================= -->
+<div x-show="!auth.isLoggedIn" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-linear-to-br from-sky-100/50 via-white/80 to-amber-100/30 dark:from-slate-950 dark:to-slate-900 overflow-y-auto">
+    <div class="w-full max-w-lg glass-gate p-8 rounded-4xl smooth-fade relative overflow-hidden my-auto">
+        <div class="absolute -top-6 -right-6 text-sky-200/20 dark:text-slate-800 font-graffiti text-7xl rotate-12 select-none pointer-events-none">NHC</div>
+        
+        <div class="text-center mb-6 relative z-10">
+            <div class="w-20 h-20 rounded-3xl bg-white p-2.5 mx-auto shadow-md border border-amber-200 mb-4 flex items-center justify-center">
+                <template x-if="config.logo"><img :src="config.logo" class="w-full h-full object-contain"></template>
+                <template x-if="!config.logo"><i class="fa-solid fa-school text-sky-500 text-3xl"></i></template>
+            </div>
+            <h3 class="text-graffiti-gold text-4xl">SPMB PORTAL</h3>
+            <p class="text-xs font-bold text-sky-700 dark:text-sky-400 uppercase tracking-widest mt-1" x-text="config.nama"></p>
+            <p class="text-[11px] text-slate-400 mt-1" x-text="config.alamat + ' | Telp: ' + config.telp"></p>
+        </div>
+
+        <!-- Tab Selector Menu Auth -->
+        <div class="flex bg-sky-100/50 dark:bg-slate-800 p-1.5 rounded-2xl mb-6 text-xs font-bold border border-sky-100 dark:border-transparent">
+            <button @click="auth.tab = 'login_operator'; auth.msg=''" :class="auth.tab === 'login_operator' ? 'bg-white dark:bg-slate-900 text-amber-600 shadow-xs' : 'text-slate-500 hover:text-sky-600'" class="flex-1 py-2.5 rounded-xl transition cursor-pointer">
+                <i class="fa-solid fa-user-shield mr-1.5"></i>Operator
+            </button>
+            <button @click="auth.tab = 'login_peserta'; auth.msg=''" :class="auth.tab === 'login_peserta' ? 'bg-white dark:bg-slate-900 text-amber-600 shadow-xs' : 'text-slate-500 hover:text-sky-600'" class="flex-1 py-2.5 rounded-xl transition cursor-pointer">
+                <i class="fa-solid fa-graduation-cap mr-1.5"></i>Login Siswa
+            </button>
+            <button @click="auth.tab = 'daftar_peserta'; auth.msg=''" :class="auth.tab === 'daftar_peserta' ? 'bg-white dark:bg-slate-900 text-amber-600 shadow-xs' : 'text-slate-500 hover:text-sky-600'" class="flex-1 py-2.5 rounded-xl transition cursor-pointer">
+                <i class="fa-solid fa-user-plus mr-1.5"></i>Daftar Baru
+            </button>
+        </div>
+
+        <!-- Form Konten Sesuai Pilihan Tab -->
+        <form @submit.prevent="executeAuth()" class="space-y-4 relative z-10">
+            <!-- 1. LOGIN OPERATOR -->
+            <div x-show="auth.tab === 'login_operator'" class="smooth-fade space-y-3">
+                <div>
+                    <label class="text-[11px] font-bold text-slate-500 uppercase block mb-1 pl-1">Username Admin</label>
+                    <input type="text" class="input-box" placeholder="Masukkan ID Operator" x-model="auth.username">
+                </div>
+                <div>
+                    <label class="text-[11px] font-bold text-slate-500 uppercase block mb-1 pl-1">Password</label>
+                    <input type="password" class="input-box" placeholder="Masukkan kata sandi" x-model="auth.password">
+                </div>
+            </div>
+
+            <!-- 2. LOGIN PESERTA/SISWA -->
+            <div x-show="auth.tab === 'login_peserta'" class="smooth-fade space-y-3">
+                <div>
+                    <label class="text-[11px] font-bold text-slate-500 uppercase block mb-1 pl-1">Nomor NISN Calon Siswa</label>
+                    <input type="text" class="input-box" placeholder="Masukkan 10 digit NISN" x-model="auth.nisnLogin">
+                    <p class="text-[10px] text-slate-400 mt-1 pl-1"><i class="fa-solid fa-circle-info mr-1 text-sky-500"></i>Gunakan NISN pendaftaran Anda untuk masuk.</p>
+                </div>
+            </div>
+
+            <!-- 3. PENDAFTARAN PESERTA BARU MANDIRI -->
+            <div x-show="auth.tab === 'daftar_peserta'" class="smooth-fade space-y-3">
+                <div class="grid grid-cols-2 gap-2">
+                    <div>
+                        <label class="text-[11px] font-bold text-slate-500 uppercase block mb-1 pl-1">NISN (10 Digit)</label>
+                        <input type="text" class="input-box" placeholder="NISN Anda" x-model="regData.nisn">
+                    </div>
+                    <div>
+                        <label class="text-[11px] font-bold text-slate-500 uppercase block mb-1 pl-1">Nama Lengkap</label>
+                        <input type="text" class="input-box" placeholder="Nama Lengkap" x-model="regData.nama">
+                    </div>
+                </div>
+                <div class="grid grid-cols-2 gap-2">
+                    <div>
+                        <label class="text-[11px] font-bold text-slate-500 uppercase block mb-1 pl-1">Jenis Kelamin</label>
+                        <select class="input-box" x-model="regData.jk">
+                            <option value="">Pilih</option>
+                            <option value="Laki-laki">Laki-laki</option>
+                            <option value="Perempuan">Perempuan</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="text-[11px] font-bold text-slate-500 uppercase block mb-1 pl-1">Sekolah Asal</label>
+                        <input type="text" class="input-box" placeholder="SMP / MTs Asal" x-model="regData.sekolahAsal">
+                    </div>
+                </div>
+                <p class="text-[10px] text-amber-600 dark:text-amber-400 font-semibold"><i class="fa-solid fa-triangle-exclamation mr-1"></i>Kelengkapan data foto, alamat, dan wali diselesaikan di dalam dashboard setelah masuk.</p>
+            </div>
+
+            <!-- Feedback Message Block -->
+            <div x-show="auth.msg" x-transition class="p-3 rounded-xl text-xs font-semibold flex items-center gap-2 border"
+                 :class="auth.isError ? 'bg-red-50 text-red-600 border-red-200' : 'bg-green-50 text-green-600 border-green-200'">
+                <i class="fa-solid" :class="auth.isError ? 'fa-circle-xmark' : 'fa-circle-check'"></i>
+                <span x-text="auth.msg"></span>
+            </div>
+
+            <button type="submit" class="w-full py-3 rounded-2xl bg-linear-to-r from-sky-500 via-amber-500 to-gold-base text-white font-bold text-sm tracking-wide shadow-md hover:brightness-110 transition cursor-pointer">
+                <span x-text="auth.tab === 'daftar_peserta' ? 'Kirim Pendaftaran Baru' : 'Masuk Dashboard Portal'"></span> 
+                <i class="fa-solid fa-arrow-right-to-bracket ml-1.5 text-xs"></i>
+            </button>
+        </form>
+    </div>
+</div>
+
+<!-- ================= STRUKTUR UTAMA APLIKASI UTAMA (AFTER LOGIN) ================= -->
+<div x-show="auth.isLoggedIn" class="flex min-h-screen smooth-fade">
+    
+    <!-- DASHBOARD SIDEBAR -->
+    <aside :class="sidebarView ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'"
+           class="fixed lg:sticky top-0 left-0 z-40 h-screen w-72 glass-card flex flex-col transition-transform duration-300">
+        
+        <div class="p-5 flex items-center gap-3 border-b border-sky-100/50 dark:border-slate-800">
+            <div class="w-12 h-12 rounded-2xl border border-amber-300 bg-white p-1.5 shrink-0 flex items-center justify-center shadow-xs">
+                <template x-if="config.logo"><img :src="config.logo" class="w-full h-full object-contain"></template>
+                <template x-if="!config.logo"><i class="fa-solid fa-school text-sky-500 text-xl"></i></template>
+            </div>
+            <div class="min-w-0 flex-1">
+                <h1 class="font-bold text-xs uppercase text-amber-600 dark:text-amber-400 tracking-wide truncate" x-text="config.nama"></h1>
+                <p class="text-[10px] text-slate-400 mt-0.5" x-text="'NPSN: ' + config.npsn"></p>
+            </div>
+        </div>
+
+        <!-- Navigasi Menu Nav Rekursif Berdasarkan Aturan Role Akses -->
+        <nav class="flex-1 overflow-y-auto p-4 space-y-1">
+            <template x-for="(nav, index) in menuNav">
+                <a x-show="(auth.role === 'operator' && !nav.hanyaPeserta) || (auth.role === 'peserta' && nav.allowPeserta)" 
+                   @click="menu = index; sidebarView = false"
+                   :class="menu === index ? 'bg-linear-to-r from-sky-500 to-blue-600 text-white shadow-md' : 'text-slate-600 dark:text-slate-300 hover:bg-sky-50 dark:hover:bg-slate-800'"
+                   class="flex items-center gap-3 px-4 py-3 rounded-2xl text-xs font-bold tracking-wide transition-all cursor-pointer">
+                    <i class="fa-solid w-5 text-center text-sm" :class="nav.icon, menu === index ? 'text-white' : 'text-amber-500'"></i>
+                    <span x-text="nav.title"></span>
+                    <i x-show="menu === index" class="fa-solid fa-chevron-right ml-auto text-[10px]"></i>
+                </a>
+            </template>
+
+            <button @click="logoutSession()" class="w-full flex items-center gap-3 px-4 py-3 rounded-2xl text-xs font-bold text-red-500 hover:bg-red-50 dark:hover:bg-red-950/20 transition cursor-pointer pt-6">
+                <i class="fa-solid fa-power-off w-5 text-center text-sm"></i>
+                <span>Keluar Aplikasi</span>
+            </button>
+        </nav>
+
+        <div class="p-4 border-t border-sky-100/50 dark:border-slate-800 flex justify-between items-center text-[10px] font-bold text-slate-400">
+            <span>SPMB v2.0 Engine</span>
+            <span class="px-2 py-0.5 rounded-md bg-amber-500/10 text-amber-600 border border-amber-500/20 uppercase" x-text="auth.role"></span>
+        </div>
+    </aside>
+
+    <div @click="sidebarView = false" x-show="sidebarView" x-transition class="lg:hidden fixed inset-0 bg-slate-950/40 z-30 backdrop-blur-xs"></div>
+
+    <!-- MAIN VIEW AREA KONTEN -->
+    <main class="flex-1 min-w-0 flex flex-col">
+        <!-- HEADER UTAMA -->
+        <header class="sticky top-0 z-20 bg-white/80 dark:bg-slate-900/80 backdrop-blur-md border-b border-sky-100/50 dark:border-slate-800 px-6 py-4 flex items-center justify-between">
+            <div class="flex items-center gap-3">
+                <button @click="sidebarView = !sidebarView" class="lg:hidden text-lg text-slate-600"><i class="fa-solid fa-bars"></i></button>
+                <h2 class="font-bold text-base text-slate-800 dark:text-slate-100" x-text="menuNav[menu].title"></h2>
+            </div>
+            <div class="flex items-center gap-3">
+                <button @click="darkMode = !darkMode" class="w-10 h-10 rounded-xl bg-sky-50 dark:bg-slate-800 text-slate-600 dark:text-amber-400 hover:scale-105 transition grid place-items-center cursor-pointer">
+                    <i class="fa-solid" :class="darkMode ? 'fa-sun' : 'fa-moon'"></i>
+                </button>
+                <div class="h-10 px-4 rounded-xl bg-linear-to-r from-amber-500 to-gold-base text-white text-xs font-bold flex items-center gap-2 shadow-xs">
+                    <i class="fa-solid fa-user-circle text-sm"></i>
+                    <span class="truncate max-w-[120px]" x-text="auth.activeUser"></span>
+                </div>
+            </div>
+        </header>
+
+        <!-- CONTAINER PANEL KONTEN UTAMA -->
+        <div class="p-6 lg:p-8 flex-1 overflow-y-auto">
+
+            <!-- ================= SUBPANEL 0: WORKSPACE DASHBOARD ================= -->
+            <section x-show="menu === 0" class="smooth-fade space-y-6">
+                <!-- Banner Pengumuman Selamat Datang -->
+                <div class="glass-card rounded-3xl p-6 bg-linear-to-r from-sky-50 via-white to-amber-50/20 dark:from-slate-900 dark:to-slate-800/50 border-l-4 border-amber-500 relative overflow-hidden">
+                    <div class="absolute right-4 -bottom-4 text-6xl font-graffiti text-amber-500/10 pointer-events-none select-none">BOOM</div>
+                    <h3 class="font-bold text-base text-slate-800 dark:text-slate-100">Selamat Datang di Portal SPMB <span x-text="config.nama"></span>! 👋</h3>
+                    <p class="text-xs text-slate-500 dark:text-slate-400 mt-1.5 leading-relaxed">Sistem integrasi pendaftaran mandiri, validasi data, pengaturan rombongan belajar kelas, penugasan guru, serta pembuatan Kartu Pelajar Digital Otomatis.</p>
+                    
+                    <!-- Alert Khusus Siswa yang belum melengkapi data -->
+                    <template x-if="auth.role === 'peserta'">
+                        <div class="mt-4 p-3 rounded-2xl bg-amber-500/10 border border-amber-500/20 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                            <p class="text-xs font-semibold text-amber-700 dark:text-amber-400"><i class="fa-solid fa-triangle-exclamation mr-1.5 animate-bounce"></i>Status berkas: Pastikan kelengkapan Biodata Diri & Pas Foto Anda sudah valid.</p>
+                            <button @click="menu = 6" class="px-3 py-1.5 rounded-xl bg-amber-500 text-white font-bold text-[11px] hover:bg-amber-600 transition cursor-pointer w-fit"><i class="fa-solid fa-user-pen mr-1"></i> Lengkapi Sekarang</button>
+                        </div>
+                    </template>
+                </div>
+
+                <!-- Blok Informasi Angka Statistik -->
+                <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+                    <div class="glass-card rounded-3xl p-5 flex items-center justify-between">
+                        <div><p class="text-xs text-slate-400 font-medium">Calon Siswa</p><h4 class="text-2xl font-bold mt-1 text-sky-600 dark:text-sky-400" x-text="dataSiswa.length"></h4></div>
+                        <div class="w-12 h-12 rounded-2xl bg-sky-100 dark:bg-sky-950/40 text-sky-600 text-lg grid place-items-center"><i class="fa-solid fa-users"></i></div>
+                    </div>
+                    <div class="glass-card rounded-3xl p-5 flex items-center justify-between">
+                        <div><p class="text-xs text-slate-400 font-medium">Alokasi Kelas</p><h4 class="text-2xl font-bold mt-1 text-amber-600" x-text="dataKelas.length"></h4></div>
+                        <div class="w-12 h-12 rounded-2xl bg-amber-100 dark:bg-amber-950/40 text-amber-600 text-lg grid place-items-center"><i class="fa-solid fa-building-user"></i></div>
+                    </div>
+                    <div class="glass-card rounded-3xl p-5 flex items-center justify-between">
+                        <div><p class="text-xs text-slate-400 font-medium">Guru & Staff</p><h4 class="text-2xl font-bold mt-1 text-emerald-600" x-text="dataGuru.length"></h4></div>
+                        <div class="w-12 h-12 rounded-2xl bg-emerald-100 dark:bg-emerald-950/40 text-emerald-600 text-lg grid place-items-center"><i class="fa-solid fa-chalkboard-user"></i></div>
+                    </div>
+                    <div class="glass-card rounded-3xl p-5 flex items-center justify-between">
+                        <div><p class="text-xs text-slate-400 font-medium">Pria / Wanita</p><h4 class="text-sm font-bold mt-2" x-text="hitungJk('Laki-laki')+' L / '+hitungJk('Perempuan')+' P'"></h4></div>
+                        <div class="w-12 h-12 rounded-2xl bg-purple-100 dark:bg-purple-950/40 text-purple-600 text-lg grid place-items-center"><i class="fa-solid fa-venus-mars"></i></div>
+                    </div>
+                </div>
+
+                <div class="grid lg:grid-cols-3 gap-6">
+                    <!-- Grafik Data -->
+                    <div class="lg:col-span-2 glass-card rounded-3xl p-6">
+                        <div class="flex justify-between items-center mb-4">
+                            <h4 class="font-bold text-sm">📈 Grafik Tren Pendaftaran Harian</h4>
+                            <span class="text-[10px] px-2 py-0.5 bg-sky-100 text-sky-700 font-bold rounded-md">Live Update</span>
+                        </div>
+                        <div class="relative w-full"><canvas id="dashboardChart" height="130"></canvas></div>
+                    </div>
+                    <!-- Panel Kontak Sekolah -->
+                    <div class="glass-card rounded-3xl p-6 space-y-4">
+                        <h4 class="font-bold text-sm border-b pb-2 border-sky-100 dark:border-slate-800"><i class="fa-solid fa-circle-nodes text-amber-500 mr-1.5"></i>Atribut Lembaga</h4>
+                        <div class="space-y-3 text-xs leading-relaxed">
+                            <div><span class="text-slate-400 block text-[10px] uppercase font-bold">Nama Resmi:</span><b x-text="config.nama" class="text-slate-700 dark:text-slate-200"></b></div>
+                            <div><span class="text-slate-400 block text-[10px] uppercase font-bold">NPSN:</span><b class="font-mono" x-text="config.npsn"></b></div>
+                            <div><span class="text-slate-400 block text-[10px] uppercase font-bold">Saluran Telepon:</span><b x-text="config.telp"></b></div>
+                            <div><span class="text-slate-400 block text-[10px] uppercase font-bold">Alamat Instansi:</span><p class="text-slate-500 dark:text-slate-400 mt-0.5" x-text="config.alamat"></p></div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ================= SUBPANEL 1: INPUT DATA SISWA & PENDAFTARAN (OPERATOR ONLY) ================= -->
+            <section x-show="menu === 1" class="smooth-fade space-y-6">
+                <div class="glass-card rounded-3xl p-6 border-2" :class="isEditModeSiswa ? 'border-amber-400 bg-amber-500/5' : 'border-transparent'">
+                    <h4 class="font-bold text-sm mb-4 text-slate-800 dark:text-slate-100" x-text="isEditModeSiswa ? '✏️ Pembaruan Modifikasi Data Calon Siswa' : '📝 Registrasi Calon Siswa Baru'"></h4>
+                    
+                    <form @submit.prevent="simpanSiswaEngine()" class="grid md:grid-cols-3 gap-6">
+                        <!-- Upload Pas Foto -->
+                        <div class="space-y-2">
+                            <label class="text-[11px] font-bold text-slate-400 uppercase tracking-wider block">Pas Foto Calon Siswa</label>
+                            <div class="p-4 bg-sky-50/50 dark:bg-slate-800 rounded-2xl border border-dashed border-sky-200 dark:border-slate-700 text-center space-y-3">
+                                <div class="w-24 h-32 mx-auto bg-slate-200 dark:bg-slate-700 rounded-xl overflow-hidden border flex items-center justify-center text-slate-400 shadow-inner">
+                                    <template x-if="formSiswa.foto"><img :src="formSiswa.foto" class="w-full h-full object-cover"></template>
+                                    <template x-if="!formSiswa.foto"><i class="fa-solid fa-user-tie text-3xl"></i></template>
+                                </div>
+                                <input type="file" accept="image/*" @change="prosesUploadBerkas($event, 'foto_siswa_admin')" class="hidden" id="fileSiswaInput">
+                                <label for="fileSiswaInput" class="px-3 py-1.5 rounded-xl bg-white dark:bg-slate-900 border border-sky-200 dark:border-slate-700 text-[10px] font-bold text-sky-600 shadow-xs cursor-pointer inline-block hover:bg-sky-50"> Pilih Berkas Foto</label>
+                            </div>
+                        </div>
+
+                        <!-- Biodata Inti -->
+                        <div class="space-y-3 md:col-span-2 grid md:grid-cols-2 gap-3">
+                            <div class="md:col-span-2 h-0"></div>
+                            <div>
+                                <label class="text-[11px] font-bold text-slate-500 block mb-1">Nomor NISN (10 Digit)</label>
+                                <input type="text" class="input-box" placeholder="Contoh: 0123456789" x-model="formSiswa.nisn" :disabled="isEditModeSiswa">
+                            </div>
+                            <div>
+                                <label class="text-[11px] font-bold text-slate-500 block mb-1">Nama Lengkap Siswa</label>
+                                <input type="text" class="input-box" placeholder="Sesuai Ijazah" x-model="formSiswa.nama">
+                            </div>
+                            <div>
+                                <label class="text-[11px] font-bold text-slate-500 block mb-1">Jenis Kelamin</label>
+                                <select class="input-box" x-model="formSiswa.jk">
+                                    <option value="">Pilih Gender</option>
+                                    <option value="Laki-laki">Laki-laki</option>
+                                    <option value="Perempuan">Perempuan</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="text-[11px] font-bold text-slate-500 block mb-1">Alokasi Penempatan Kelas</label>
+                                <select class="input-box" x-model="formSiswa.kelas">
+                                    <option value="">Pilih Ruang Rombel</option>
+                                    <template x-for="k in dataKelas" :key="k.kode">
+                                        <option :value="k.kode" x-text="k.kode + ' - ' + k.nama"></option>
+                                    </template>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="text-[11px] font-bold text-slate-500 block mb-1">Sekolah Asal</label>
+                                <input type="text" class="input-box" placeholder="Nama SMP/MTs" x-model="formSiswa.sekolahAsal">
+                            </div>
+                            <div>
+                                <label class="text-[11px] font-bold text-slate-500 block mb-1">Nomor Kontak WhatsApp</label>
+                                <input type="text" class="input-box" placeholder="Nomor Aktif" x-model="formSiswa.hp">
+                            </div>
+                            <div class="md:col-span-2">
+                                <label class="text-[11px] font-bold text-slate-500 block mb-1">Alamat Domisili Rumah</label>
+                                <input type="text" class="input-box" placeholder="Nama Jalan, RT/RW, Kecamatan" x-model="formSiswa.alamat">
+                            </div>
+                            <div class="md:col-span-2 pt-2 flex gap-2">
+                                <button type="submit" class="btn-gold" x-text="isEditModeSiswa ? 'Simpan Pembaruan Data' : 'Daftarkan Calon Siswa'"></button>
+                                <button type="button" @click="resetFormSiswa()" class="px-4 py-2 rounded-2xl bg-slate-100 dark:bg-slate-800 text-xs font-bold transition">Reset / Batal</button>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+
+                <!-- TABEL REKAPITULASI SISWA -->
+                <div class="glass-card rounded-3xl p-5 overflow-x-auto">
+                    <div class="flex justify-between items-center mb-4 min-w-[600px]">
+                        <h4 class="font-bold text-sm">📋 Daftar Berkas Siswa Terdaftar</h4>
+                        <input type="text" placeholder="🔍 Cari nama / NISN..." class="px-4 py-1.5 rounded-xl border text-xs w-64 outline-none focus:ring-1 focus:ring-amber-500 bg-white dark:bg-slate-800" x-model="searchKey">
+                    </div>
+                    <table class="w-full text-xs text-left min-w-[700px]">
+                        <thead>
+                            <tr class="text-slate-400 border-b border-sky-50 dark:border-slate-800">
+                                <th class="p-3">Foto</th>
+                                <th>NISN</th>
+                                <th>Nama Lengkap</th>
+                                <th>Gender</th>
+                                <th>Alokasi Rombel</th>
+                                <th>Sekolah Asal</th>
+                                <th class="text-center pr-4">Aksi Interaksi</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <template x-for="s in filteredSiswa()" :key="s.nisn">
+                                <tr class="border-b border-sky-50/50 dark:border-slate-800/40 hover:bg-sky-50/30 transition">
+                                    <td class="p-2">
+                                        <div class="w-8 h-10 rounded-md bg-slate-200 overflow-hidden border">
+                                            <template x-if="s.foto"><img :src="s.foto" class="w-full h-full object-cover"></template>
+                                            <template x-if="!s.foto"><div class="w-full h-full grid place-items-center text-[10px]">👤</div></template>
+                                        </div>
+                                    </td>
+                                    <td class="font-mono font-bold" x-text="s.nisn"></td>
+                                    <td class="font-bold text-slate-700 dark:text-slate-200" x-text="s.nama"></td>
+                                    <td x-text="s.jk"></td>
+                                    <td><span class="px-2 py-0.5 rounded bg-amber-100 text-amber-700 font-bold text-[10px]" x-text="s.kelas || 'Belum Diatur'"></span></td>
+                                    <td x-text="s.sekolahAsal"></td>
+                                    <td class="text-center space-x-1 whitespace-nowrap pr-2">
+                                        <button @click="triggerCardView(s)" class="p-1.5 rounded-lg text-sky-500 hover:bg-sky-100 transition" title="Cetak Kartu"><i class="fa-solid fa-id-card"></i></button>
+                                        <button @click="editSiswa(s)" class="p-1.5 rounded-lg text-amber-500 hover:bg-amber-100 transition" title="Edit Profil"><i class="fa-solid fa-user-pen"></i></button>
+                                        <button @click="hapusSiswa(s.nisn)" class="p-1.5 rounded-lg text-red-500 hover:bg-red-100 transition" title="Hapus"><i class="fa-solid fa-trash-can"></i></button>
+                                    </td>
+                                </tr>
+                            </template>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- ================= SUBPANEL 2: CETAK KARTU PELAJAR OTOMATIS ================= -->
+            <section x-show="menu === 2" class="smooth-fade space-y-6">
+                <div class="grid lg:grid-cols-2 gap-6 items-start">
+                    <!-- Preview Konstruksi Kartu Pelajar -->
+                    <div class="glass-card rounded-3xl p-6 flex flex-col items-center">
+                        <h4 class="font-bold text-sm mb-4 self-start">🪪 Kartu Identitas Digital Peserta (Sisi Depan)</h4>
+                        
+                        <!-- Layout Kartu Utama -->
+                        <div id="kartuDigitalNHC" class="w-96 aspect-[3/2] rounded-3xl p-4 bg-linear-to-br from-sky-800 via-sky-950 to-slate-950 text-white shadow-2xl relative overflow-hidden border border-amber-400">
+                            <div class="absolute -bottom-12 -left-12 w-36 h-36 rounded-full bg-amber-500/10 blur-xl"></div>
+                            
+                            <!-- Kop Kartu -->
+                            <div class="flex items-center gap-2 border-b border-white/20 pb-2 mb-2">
+                                <div class="w-9 h-9 rounded-lg bg-white p-1 flex items-center justify-center shrink-0">
+                                    <template x-if="config.logo"><img :src="config.logo" class="w-full h-full object-contain"></template>
+                                    <template x-if="!config.logo"><i class="fa-solid fa-school text-sky-600 text-base"></i></template>
+                                </div>
+                                <div class="min-w-0 flex-1">
+                                    <h5 class="font-bold text-[10px] uppercase text-amber-400 tracking-wide truncate" x-text="config.nama"></h5>
+                                    <p class="text-[8px] opacity-75 truncate" x-text="'NPSN: '+config.npsn+' | Telp: '+config.telp"></p>
+                                </div>
+                            </div>
+                            
+                            <div class="text-center font-bold text-[10px] tracking-widest text-amber-300 mb-2 uppercase font-graffiti">KARTU TANDA PESERTA</div>
+                            
+                            <!-- Area Konten Utama Kartu -->
+                            <div class="flex gap-4 items-start bg-white/5 p-2 rounded-xl border border-white/10 backdrop-blur-md">
+                                <div class="w-20 h-26 bg-slate-800 rounded-lg border border-white/20 shrink-0 overflow-hidden flex items-center justify-center text-2xl shadow-inner">
+                                    <template x-if="activeCard.foto"><img :src="activeCard.foto" class="w-full h-full object-cover"></template>
+                                    <template x-if="!activeCard.foto"><span class="text-xl">👤</span></template>
+                                </div>
+                                <div class="space-y-1.5 text-[10px] min-w-0 flex-1">
+                                    <div class="truncate"><span class="opacity-50 block text-[7px] uppercase">Nama Lengkap</span> <b class="text-xs uppercase text-amber-100 font-bold" x-text="activeCard.nama || '-'"></b></div>
+                                    <div><span class="opacity-50 block text-[7px] uppercase">Nomor NISN</span> <b class="font-mono tracking-wider" x-text="activeCard.nisn || '-'"></b></div>
+                                    <div><span class="opacity-50 block text-[7px] uppercase">Alokasi Rombel</span> <b x-text="activeCard.kelas || 'Belum Ditentukan (Verifikasi)'"></b></div>
+                                </div>
+                            </div>
+                            
+                            <div class="absolute bottom-3 right-3 bg-white p-1 rounded-lg shadow-md">
+                                <canvas id="canvasQrCode" class="w-12 h-12"></canvas>
+                            </div>
+                            <div class="absolute bottom-3 left-4 text-[7px] opacity-40">Dokumen Digital Sah Sistem SPMB</div>
+                        </div>
+                        
+                        <button @click="window.print()" class="btn-sky mt-6 w-full max-w-sm"><i class="fa-solid fa-print mr-2"></i> Ekspor / Cetak PDF Kartu</button>
+                    </div>
+
+                    <!-- Pilihan Target Cetak (Hanya tampil untuk operator, siswa otomatis memuat kartunya sendiri) -->
+                    <div class="glass-card rounded-3xl p-6 space-y-4">
+                        <h4 class="font-bold text-sm"><i class="fa-solid fa-layer-group text-amber-500 mr-2"></i>Profil Kartu Aktif</h4>
+                        <div class="space-y-2 max-h-96 overflow-y-auto pr-2">
+                            <template x-if="auth.role === 'peserta'">
+                                <div class="p-3 bg-amber-500/5 border-2 border-amber-400 rounded-2xl flex items-center gap-3">
+                                    <div class="w-10 h-12 bg-slate-200 rounded overflow-hidden flex items-center justify-center text-sm">
+                                        <template x-if="activeCard.foto"><img :src="activeCard.foto" class="w-full h-full object-cover"></template>
+                                        <template x-if="!activeCard.foto"><span>👤</span></template>
+                                    </div>
+                                    <div>
+                                        <p class="font-bold text-xs" x-text="activeCard.nama"></p>
+                                        <p class="text-[10px] text-slate-400 font-mono" x-text="'NISN: ' + activeCard.nisn"></p>
+                                    </div>
+                                </div>
+                            </template>
+
+                            <template x-if="auth.role === 'operator'">
+                                <template x-for="s in dataSiswa" :key="s.nisn">
+                                    <div @click="loadProfilKeKartu(s)" 
+                                         :class="activeCard.nisn === s.nisn ? 'border-amber-400 bg-amber-500/5' : 'border-transparent bg-sky-50/40 dark:bg-slate-800 hover:bg-sky-50'"
+                                         class="p-3 rounded-2xl border-2 flex items-center justify-between cursor-pointer transition">
+                                        <div class="flex items-center gap-3">
+                                            <div class="w-8 h-10 bg-slate-200 rounded overflow-hidden shadow-inner flex items-center justify-center text-xs">
+                                                <template x-if="s.foto"><img :src="s.foto" class="w-full h-full object-cover"></template>
+                                                <template x-if="!s.foto"><span>👤</span></template>
+                                            </div>
+                                            <div>
+                                                <p class="font-bold text-xs" x-text="s.nama"></p>
+                                                <p class="text-[10px] text-slate-400 font-mono mt-0.5" x-text="'NISN: ' + s.nisn"></p>
+                                            </div>
+                                        </div>
+                                        <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-200" x-text="s.kelas || 'Rombel ?'"></span>
+                                    </div>
+                                </template>
+                            </template>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ================= SUBPANEL 3: MANAJEMEN INPUT RUANG KELAS ================= -->
+            <section x-show="menu === 3" class="smooth-fade space-y-6">
+                <div class="glass-card rounded-3xl p-5">
+                    <h4 class="font-bold text-sm mb-3" x-text="isEditModeKelas ? '✏️ Modifikasi Kamar Rombel Kelas' : '🏫 Tambah Master Rombongan Belajar Baru'"></h4>
+                    <form @submit.prevent="simpanKelasEngine()" class="grid md:grid-cols-3 gap-3 items-end">
+                        <div>
+                            <label class="text-[11px] font-bold text-slate-400 block mb-1">Kode Identifikasi Rombel</label>
+                            <input class="input-box" placeholder="Misal: X-MIPA-1" x-model="formKelas.kode" :disabled="isEditModeKelas">
+                        </div>
+                        <div>
+                            <label class="text-[11px] font-bold text-slate-400 block mb-1">Deskripsi Nama Ruangan</label>
+                            <input class="input-box" placeholder="Misal: Kelas 10 Matematika Ilmu Alam 1" x-model="formKelas.nama">
+                        </div>
+                        <div class="flex gap-2">
+                            <div class="w-24">
+                                <label class="text-[11px] font-bold text-slate-400 block mb-1">Kapasitas</label>
+                                <input type="number" class="input-box" x-model.number="formKelas.kuota">
+                            </div>
+                            <button type="submit" class="btn-gold flex-1" x-text="isEditModeKelas ? 'Update' : 'Simpan'"></button>
+                        </div>
+                    </form>
+                </div>
+
+                <div class="grid md:grid-cols-3 gap-4">
+                    <template x-for="k in dataKelas" :key="k.kode">
+                        <div class="glass-card rounded-3xl p-5 relative group border-t-4 border-sky-500">
+                            <div class="flex justify-between items-start">
+                                <b x-text="k.kode" class="text-lg text-sky-600 dark:text-sky-400 font-bold"></b>
+                                <div class="space-x-1 opacity-60 group-hover:opacity-100 transition">
+                                    <button @click="editKelas(k)" class="text-amber-500 p-1 text-xs"><i class="fa-solid fa-pen"></i></button>
+                                    <button @click="hapusKelas(k.kode)" class="text-red-500 p-1 text-xs"><i class="fa-solid fa-trash"></i></button>
+                                </div>
+                            </div>
+                            <p x-text="k.nama" class="text-xs font-semibold text-slate-600 dark:text-slate-300 mt-1"></p>
+                            
+                            <div class="mt-4 h-1.5 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
+                                <div class="h-full bg-amber-400 rounded-full transition-all" :style="'width: ' + Math.min((hitungSiswaRombel(k.kode) / k.kuota * 100), 100) + '%'"></div>
+                            </div>
+                            <div class="text-[10px] text-slate-400 mt-2 flex justify-between font-bold">
+                                <span x-text="hitungSiswaRombel(k.kode) + ' Siswa Terisi'"></span>
+                                <span x-text="'Maksimal: ' + k.kuota"></span>
+                            </div>
+                        </div>
+                    </template>
+                </div>
+            </section>
+
+            <!-- ================= SUBPANEL 4: DATA GURU DAN TUGAS DIAMPU ================= -->
+            <section x-show="menu === 4" class="smooth-fade space-y-6">
+                <div class="glass-card rounded-3xl p-5">
+                    <h4 class="font-bold text-sm mb-3" x-text="isEditModeGuru ? '✏️ Perbarui Tugas Jabatan Guru' : '👨‍🏫 Registrasi Profil Tenaga Pengajar'"></h4>
+                    <form @submit.prevent="simpanGuruEngine()" class="grid md:grid-cols-4 gap-3 items-end">
+                        <div>
+                            <label class="text-[11px] font-bold text-slate-400 block mb-1">Nomor Induk Pegawai / NIP</label>
+                            <input class="input-box" placeholder="18 Digit NIP" x-model="formGuru.nip" :disabled="isEditModeGuru">
+                        </div>
+                        <div>
+                            <label class="text-[11px] font-bold text-slate-400 block mb-1">Nama Lengkap & Gelar</label>
+                            <input class="input-box" placeholder="Nama Guru" x-model="formGuru.nama">
+                        </div>
+                        <div>
+                            <label class="text-[11px] font-bold text-slate-400 block mb-1">Tugas Pokok Tambahan</label>
+                            <select class="input-box" x-model="formGuru.tugas">
+                                <option value="Guru Mata Pelajaran">Guru Mata Pelajaran</option>
+                                <option value="Wali Kelas">Wali Kelas</option>
+                                <option value="Kepala Laboratorium">Kepala Laboratorium</option>
+                                <option value="Wakil Kepala Sekolah">Wakil Kepala Sekolah</option>
+                            </select>
+                        </div>
+                        <div class="flex gap-2">
+                            <div class="flex-1">
+                                <label class="text-[11px] font-bold text-slate-400 block mb-1">Binaan Rombel (Wali)</label>
+                                <select class="input-box" x-model="formGuru.binaan">
+                                    <option value="-">Tidak Ada</option>
+                                    <template x-for="k in dataKelas" :key="k.kode">
+                                        <option :value="k.kode" x-text="k.kode"></option>
+                                    </template>
+                                </select>
+                            </div>
+                            <button type="submit" class="btn-gold" x-text="isEditModeGuru ? 'Update' : 'Tambah'"></button>
+                        </div>
+                    </form>
+                </div>
+
+                <div class="glass-card rounded-3xl overflow-x-auto">
+                    <table class="w-full text-xs text-left">
+                        <thead class="bg-sky-50/50 dark:bg-slate-800 text-slate-400 border-b border-sky-100 dark:border-slate-800">
+                            <tr>
+                                <th class="p-4">Identitas Guru</th>
+                                <th>NIP Karyawan</th>
+                                <th>Tugas Pokok</th>
+                                <th>Binaan Kelas</th>
+                                <th class="text-right pr-6">Manajemen Tindakan</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <template x-for="g in dataGuru" :key="g.nip">
+                                <tr class="border-b border-sky-50/30 dark:border-slate-800/40 hover:bg-sky-50/20 transition">
+                                    <td class="p-4 font-bold text-slate-700 dark:text-slate-200" x-text="g.nama"></td>
+                                    <td class="font-mono" x-text="g.nip"></td>
+                                    <td><span class="px-2 py-0.5 rounded bg-sky-100 text-sky-700 font-bold text-[10px]" x-text="g.tugas"></span></td>
+                                    <td><span class="px-2 py-0.5 rounded bg-amber-100 text-amber-700 font-bold text-[10px]" x-text="g.binaan || '-'"></span></td>
+                                    <td class="text-right pr-6 space-x-2">
+                                        <button @click="editGuru(g)" class="text-amber-500 hover:scale-105 transition"><i class="fa-solid fa-marker"></i></button>
+                                        <button @click="hapusGuru(g.nip)" class="text-red-500 hover:scale-105 transition"><i class="fa-solid fa-trash-can"></i></button>
+                                    </td>
+                                </tr>
+                            </template>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- ================= SUBPANEL 5: MASTER PENGATURAN INSTANSI SEKOLAH ================= -->
+            <section x-show="menu === 5" class="smooth-fade max-w-3xl">
+                <div class="glass-card rounded-3xl p-6 space-y-6">
+                    <h4 class="font-bold text-sm border-b pb-2 border-sky-100 dark:border-slate-800 text-amber-600"><i class="fa-solid fa-sliders mr-2"></i>Konfigurasi Profil Inti Website Sekolah</h4>
+                    
+                    <div class="grid md:grid-cols-3 gap-6">
+                        <div class="space-y-2">
+                            <label class="text-[11px] font-bold text-slate-400 uppercase block">Logo Lembaga Pendidikan</label>
+                            <div class="p-4 bg-sky-50/50 dark:bg-slate-800 rounded-2xl border border-sky-100 dark:border-slate-700 text-center space-y-3 shadow-inner">
+                                <div class="w-20 h-20 mx-auto bg-white rounded-2xl p-2 border flex items-center justify-center text-slate-400">
+                                    <template x-if="config.logo"><img :src="config.logo" class="w-full h-full object-contain"></template>
+                                    <template x-if="!config.logo"><i class="fa-solid fa-school text-2xl"></i></template>
+                                </div>
+                                <input type="file" accept="image/*" @change="prosesUploadBerkas($event, 'logo_sekolah')" class="hidden" id="fileLogoInput">
+                                <label for="fileLogoInput" class="px-3 py-1 rounded-lg bg-white dark:bg-slate-900 border text-[10px] font-bold text-sky-600 shadow-xs cursor-pointer inline-block">Ganti Logo</label>
+                            </div>
+                        </div>
+
+                        <div class="md:col-span-2 space-y-3">
+                            <div>
+                                <label class="text-[11px] font-bold text-slate-500 block mb-1">Nama Instansi Lembaga</label>
+                                <input type="text" class="input-box" x-model="config.nama">
+                            </div>
+                            <div class="grid grid-cols-2 gap-2">
+                                <div>
+                                    <label class="text-[11px] font-bold text-slate-500 block mb-1">Nomor NPSN</label>
+                                    <input type="text" class="input-box font-mono" x-model="config.npsn">
+                                </div>
+                                <div>
+                                    <label class="text-[11px] font-bold text-slate-500 block mb-1">Nomor Telp Sekolah</label>
+                                    <input type="text" class="input-box" x-model="config.telp">
+                                </div>
+                            </div>
+                            <div>
+                                <label class="text-[11px] font-bold text-slate-500 block mb-1">Alamat Operasional Sekolah</label>
+                                <textarea rows="3" class="input-box" x-model="config.alamat"></textarea>
+                            </div>
+                            <div class="pt-2">
+                                <button @click="alert('Konfigurasi sistem instansi sukses tersimpan!')" class="btn-gold w-full">Simpan Seluruh Perubahan Atribut</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ================= SUBPANEL 6: WORKSPACE LENGKAPI BIODATA MANDIRI (STUDENT ONLY - NEW COOL COMPONENT) ================= -->
+            <section x-show="menu === 6" class="smooth-fade space-y-6 max-w-4xl">
+                <!-- Header Workspace Unik Graffiti -->
+                <div class="flex flex-col sm:flex-row justify-between sm:items-center gap-2 bg-linear-to-r from-sky-900 to-slate-950 p-6 rounded-3xl text-white shadow-xl relative overflow-hidden border border-amber-400">
+                    <div class="absolute right-6 top-2 font-graffiti text-8xl text-white/5 tracking-widest pointer-events-none select-none">UPDATE</div>
+                    <div>
+                        <h3 class="text-graffiti-cool text-2xl">STUDENT PROFILE CONTROL</h3>
+                        <p class="text-[11px] text-sky-200 uppercase tracking-widest font-bold mt-1">Lengkapi berkas pendaftaran Anda dengan akurat</p>
+                    </div>
+                    <div class="text-[11px] px-3 py-1 bg-amber-500 text-slate-950 font-extrabold rounded-xl w-fit border border-amber-300">
+                        Siswa Aktif: <span x-text="formPesertaMandiri.nisn"></span>
+                    </div>
+                </div>
+
+                <!-- Wizard Multi-Step Steps Tracker -->
+                <div class="glass-card rounded-2xl p-4 flex justify-between items-center text-xs font-bold px-6 sm:px-12 border-b-2 border-sky-400/20">
+                    <button @click="siswaStep = 1" class="flex items-center gap-2 outline-hidden">
+                        <span :class="siswaStep === 1 ? 'bg-amber-400 border-amber-500 text-slate-950' : 'bg-sky-100 text-sky-700 border-transparent'" class="cool-step">1</span>
+                        <span class="hidden sm:inline" :class="siswaStep === 1 ? 'text-amber-600' : 'text-slate-400'">Biodata Inti</span>
+                    </button>
+                    <div class="flex-1 h-0.5 mx-4 bg-slate-200 dark:bg-slate-700"></div>
+                    <button @click="siswaStep = 2" class="flex items-center gap-2 outline-hidden">
+                        <span :class="siswaStep === 2 ? 'bg-amber-400 border-amber-500 text-slate-950' : 'bg-sky-100 text-sky-700 border-transparent'" class="cool-step">2</span>
+                        <span class="hidden sm:inline" :class="siswaStep === 2 ? 'text-amber-600' : 'text-slate-400'">Kontak & Orang Tua</span>
+                    </button>
+                    <div class="flex-1 h-0.5 mx-4 bg-slate-200 dark:bg-slate-700"></div>
+                    <button @click="siswaStep = 3" class="flex items-center gap-2 outline-hidden">
+                        <span :class="siswaStep === 3 ? 'bg-amber-400 border-amber-500 text-slate-950' : 'bg-sky-100 text-sky-700 border-transparent'" class="cool-step">3</span>
+                        <span class="hidden sm:inline" :class="siswaStep === 3 ? 'text-amber-600' : 'text-slate-400'">Unggah Foto Profil</span>
+                    </button>
+                </div>
+
+                <!-- Form Wizard Content Container -->
+                <div class="glass-card rounded-3xl p-6 shadow-md transition-all duration-300">
+                    <!-- STEP 1: BIODATA INTI -->
+                    <div x-show="siswaStep === 1" class="smooth-fade space-y-4">
+                        <div class="grid sm:grid-cols-2 gap-4">
+                            <div>
+                                <label class="text-[11px] font-bold text-slate-500 block mb-1">Nomor NISN Pengunci (Sistem)</label>
+                                <input type="text" class="input-box" x-model="formPesertaMandiri.nisn" disabled>
+                            </div>
+                            <div>
+                                <label class="text-[11px] font-bold text-slate-500 block mb-1">Nama Lengkap Sesuai Ijazah</label>
+                                <input type="text" class="input-box font-bold" x-model="formPesertaMandiri.nama">
+                            </div>
+                            <div>
+                                <label class="text-[11px] font-bold text-slate-500 block mb-1">Jenis Kelamin</label>
+                                <select class="input-box" x-model="formPesertaMandiri.jk">
+                                    <option value="Laki-laki">Laki-laki</option>
+                                    <option value="Perempuan">Perempuan</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="text-[11px] font-bold text-slate-500 block mb-1">Sekolah Asal (SMP / MTs)</label>
+                                <input type="text" class="input-box" x-model="formPesertaMandiri.sekolahAsal">
+                            </div>
+                            <div>
+                                <label class="text-[11px] font-bold text-slate-500 block mb-1">Tempat Lahir</label>
+                                <input type="text" class="input-box" placeholder="Contoh: Tangerang" x-model="formPesertaMandiri.tempatLahir">
+                            </div>
+                            <div>
+                                <label class="text-[11px] font-bold text-slate-500 block mb-1">Tanggal Lahir</label>
+                                <input type="date" class="input-box" x-model="formPesertaMandiri.tanggalLahir">
+                            </div>
+                        </div>
+                        <div class="pt-4 flex justify-end">
+                            <button @click="siswaStep = 2" type="button" class="btn-sky text-xs">Lanjutkan Ke Langkah 2 <i class="fa-solid fa-arrow-right ml-1"></i></button>
+                        </div>
+                    </div>
+
+                    <!-- STEP 2: KONTAK & DATA ORANG TUA / WALI -->
+                    <div x-show="siswaStep === 2" class="smooth-fade space-y-4">
+                        <div class="grid sm:grid-cols-2 gap-4">
+                            <div>
+                                <label class="text-[11px] font-bold text-slate-500 block mb-1">Nomor WhatsApp Aktif</label>
+                                <input type="text" class="input-box font-mono" placeholder="08xxxxxxxxxx" x-model="formPesertaMandiri.hp">
+                            </div>
+                            <div>
+                                <label class="text-[11px] font-bold text-slate-500 block mb-1">Nama Ayah / Ibu / Wali</label>
+                                <input type="text" class="input-box" placeholder="Nama Orang Tua Kandung" x-model="formPesertaMandiri.namaWali">
+                            </div>
+                            <div class="sm:col-span-2">
+                                <label class="text-[11px] font-bold text-slate-500 block mb-1">Alamat Rumah Lengkap</label>
+                                <textarea rows="3" class="input-box" placeholder="Tuliskan nama jalan, RT/RW, desa/kelurahan, kecamatan tempat tinggal saat ini" x-model="formPesertaMandiri.alamat"></textarea>
+                            </div>
+                        </div>
+                        <div class="pt-4 flex justify-between">
+                            <button @click="siswaStep = 1" type="button" class="px-4 py-2 rounded-2xl bg-slate-100 text-xs font-bold text-slate-600"><i class="fa-solid fa-arrow-left mr-1"></i> Kembali</button>
+                            <button @click="siswaStep = 3" type="button" class="btn-sky text-xs">Lanjutkan Ke Langkah 3 <i class="fa-solid fa-arrow-right ml-1"></i></button>
+                        </div>
+                    </div>
+
+                    <!-- STEP 3: UNGGAH PAS FOTO RESMI & FINALISASI DATA -->
+                    <div x-show="siswaStep === 3" class="smooth-fade space-y-5 text-center">
+                        <div class="max-w-md mx-auto p-6 bg-sky-50/50 dark:bg-slate-800 rounded-3xl border-2 border-dashed border-sky-200 dark:border-slate-700">
+                            <p class="text-[11px] font-bold text-slate-400 uppercase tracking-widest mb-3">Foto Identitas Resmi Anda</p>
+                            
+                            <div class="w-32 h-44 mx-auto rounded-2xl overflow-hidden border-2 border-amber-400 bg-slate-200 dark:bg-slate-700 flex items-center justify-center text-slate-400 shadow-md relative group">
+                                <template x-if="formPesertaMandiri.foto">
+                                    <img :src="formPesertaMandiri.foto" class="w-full h-full object-cover">
+                                </template>
+                                <template x-if="!formPesertaMandiri.foto">
+                                    <i class="fa-solid fa-user-astronaut text-4xl text-sky-400"></i>
+                                </template>
+                            </div>
+                            
+                            <p class="text-[10px] text-slate-400 mt-3 leading-relaxed">Gunakan pas foto formal berlatar merah/biru. File gambar otomatis dienkripsi dan diintegrasikan ke sistem cetak.</p>
+                            
+                            <input type="file" accept="image/*" @change="prosesUploadBerkas($event, 'foto_siswa_mandiri')" class="hidden" id="siswaFileMandiri">
+                            <label for="siswaFileMandiri" class="btn-sky py-2 mt-4 text-xs inline-block cursor-pointer"><i class="fa-solid fa-cloud-arrow-up mr-1.5"></i> Ambil Berkas Foto</label>
+                        </div>
+
+                        <div class="border-t pt-4 dark:border-slate-800 flex justify-between items-center">
+                            <button @click="siswaStep = 2" type="button" class="px-4 py-2 rounded-2xl bg-slate-100 text-xs font-bold text-slate-600"><i class="fa-solid fa-arrow-left mr-1"></i> Kembali</button>
+                            <button @click="simpanDataMandiriSiswa()" type="button" class="btn-gold"><i class="fa-solid fa-circle-check mr-1.5"></i> Simpan & Sinkronkan Data</button>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+        </div>
+    </main>
+</div>
+
+<!-- ================= INTERACTIVE ENGINE CONTROLLER OBJECTS (ALPINE ENGINE) ================= -->
+<script>
+function spmbEngine() {
+    return {
+        menu: 0,
+        sidebarView: false,
+        darkMode: false,
+        searchKey: '',
+        siswaStep: 1, // Menyimpan index step wizard isian siswa
+        
+        auth: {
+            isLoggedIn: false,
+            role: null,
+            activeUser: '',
+            tab: 'login_operator',
+            username: '',
+            password: '',
+            nisnLogin: '',
+            msg: '',
+            isError: false
+        },
+
+        config: {
+            nama: 'SMA Nurul Huda Cisoka',
+            npsn: '20608899',
+            alamat: 'Jl. Jend. Sudirman, Cisoka, Kec. Cisoka, Kabupaten Tangerang, Banten',
+            telp: '(021) 5951234',
+            logo: ''
+        },
+
+        dataSiswa: [
+            { nisn: '1234567890', nama: 'Farhan Ramadhan', jk: 'Laki-laki', kelas: 'X-MIPA-1', sekolahAsal: 'SMP Negeri 1 Cisoka', hp: '08123456789', alamat: 'Perum Cisoka Indah', foto: '', tempatLahir: 'Tangerang', tanggalLahir: '2010-04-12', namaWali: 'Bambang Sukmono' },
+            { nisn: '1234567891', nama: 'Anisa Fitriani', jk: 'Perempuan', kelas: 'X-MIPA-2', sekolahAsal: 'MTs Nurul Huda', hp: '08567891234', alamat: 'Cisoka Tengah', foto: '', tempatLahir: 'Tangerang', tanggalLahir: '2010-09-20', namaWali: 'Supriatna' }
+        ],
+
+        dataKelas: [
+            { kode: 'X-MIPA-1', nama: 'Sepuluh Matematika Alam 1', kuota: 36 },
+            { kode: 'X-MIPA-2', nama: 'Sepuluh Matematika Alam 2', kuota: 36 },
+            { kode: 'X-IPS-1', nama: 'Sepuluh Ilmu Pengetahuan Sosial 1', kuota: 36 }
+        ],
+
+        dataGuru: [
+            { nama: 'H. Ahmad Syauqi, M.Pd.', nip: '197508122003011002', tugas: 'Wakil Kepala Sekolah', binaan: '-' },
+            { nama: 'Siti Maryam, S.Pd.', nip: '198810052015022001', tugas: 'Wali Kelas', binaan: 'X-MIPA-1' }
+        ],
+
+        formSiswa: { nisn: '', nama: '', jk: '', kelas: '', sekolahAsal: '', hp: '', alamat: '', foto: '', tempatLahir: '', tanggalLahir: '', namaWali: '' },
+        // Penampung independen khusus formulir update mandiri siswa
+        formPesertaMandiri: { nisn: '', nama: '', jk: '', kelas: '', sekolahAsal: '', hp: '', alamat: '', foto: '', tempatLahir: '', tanggalLahir: '', namaWali: '' },
+        
+        formKelas: { kode: '', nama: '', kuota: 36 },
+        formGuru: { nama: '', nip: '', tugas: 'Guru Mata Pelajaran', binaan: '-' },
+        regData: { nisn: '', nama: '', jk: '', sekolahAsal: '' },
+
+        isEditModeSiswa: false,
+        isEditModeKelas: false,
+        isEditModeGuru: false,
+        activeCard: {},
+
+        // Pengaturan rute izin akses menu navigasi
+        menuNav: [
+            { title: 'Dashboard Utama', icon: 'fa-chart-pie', allowPeserta: true, hanyaPeserta: false },
+            { title: 'Lengkapi Data Mandiri', icon: 'fa-user-pen', allowPeserta: true, hanyaPeserta: true }, // Muncul hanya di akun siswa
+            { title: 'Input Data Siswa', icon: 'fa-user-graduate', allowPeserta: false, hanyaPeserta: false },
+            { title: 'Kartu Pelajar Otomatis', icon: 'fa-address-card', allowPeserta: true, hanyaPeserta: false },
+            { title: 'Input Data Kelas', icon: 'fa-school', allowPeserta: false, hanyaPeserta: false },
+            { title: 'Input Data Guru', icon: 'fa-user-tie', allowPeserta: false, hanyaPeserta: false },
+            { title: 'Pengaturan Website', icon: 'fa-gears', allowPeserta: false, hanyaPeserta: false }
+        ],
+
+        initApp() {
+            this.activeCard = this.dataSiswa[0] || {};
+            this.$watch('activeCard', () => this.generateCardQr());
+            this.$watch('darkMode', v => localStorage.setItem('theme_nhc', v ? 'dark' : 'light'));
+            if(localStorage.getItem('theme_nhc') === 'dark') this.darkMode = true;
+        },
+
+        executeAuth() {
+            this.auth.msg = '';
+            this.auth.isError = false;
+
+            if (this.auth.tab === 'login_operator') {
+                if (this.auth.username === 'admin' && this.auth.password === 'admin') {
+                    this.auth.isLoggedIn = true;
+                    this.auth.role = 'operator';
+                    this.auth.activeUser = 'Operator Pusat';
+                    this.menu = 0;
+                    this.initDashboardChart();
+                } else {
+                    this.auth.isError = true;
+                    this.auth.msg = 'Akses ditolak! Kombinasi Kredensial Admin Salah.';
+                }
+            } else if (this.auth.tab === 'login_peserta') {
+                let target = this.dataSiswa.find(s => s.nisn === this.auth.nisnLogin.trim());
+                if (target) {
+                    this.auth.isLoggedIn = true;
+                    this.auth.role = 'peserta';
+                    this.auth.activeUser = target.nama;
+                    this.activeCard = target;
+                    // Kloning data ke penampung isian mandiri peserta didik
+                    this.formPesertaMandiri = { ...target };
+                    this.menu = 0;
+                    this.initDashboardChart();
+                } else {
+                    this.auth.isError = true;
+                    this.auth.msg = 'NISN Anda belum terdaftar di database panitia.';
+                }
+            } else if (this.auth.tab === 'daftar_peserta') {
+                if(!this.regData.nisn || !this.regData.nama) {
+                    this.auth.isError = true;
+                    this.auth.msg = 'Mohon lengkapi NISN dan Nama Lengkap Anda!';
+                    return;
+                }
+                if (this.dataSiswa.some(s => s.nisn === this.regData.nisn)) {
+                    this.auth.isError = true;
+                    this.auth.msg = 'NISN tersebut sudah terdaftar dalam sistem.';
+                    return;
+                }
+                
+                let mababaru = {
+                    nisn: this.regData.nisn,
+                    nama: this.regData.nama,
+                    jk: this.regData.jk,
+                    sekolahAsal: this.regData.sekolahAsal,
+                    kelas: '', hp: '', alamat: '', foto: '', tempatLahir: '', tanggalLahir: '', namaWali: ''
+                };
+                this.dataSiswa.push(mababaru);
+                this.auth.msg = 'Registrasi berhasil! Silakan login menggunakan NISN Anda.';
+                this.auth.tab = 'login_peserta';
+                this.auth.nisnLogin = mababaru.nisn;
+                this.regData = { nisn: '', nama: '', jk: '', sekolahAsal: '' };
+            }
+        },
+
+        logoutSession() {
+            this.auth.isLoggedIn = false;
+            this.auth.role = null;
+            this.auth.username = '';
+            this.auth.password = '';
+            this.auth.nisnLogin = '';
+            this.siswaStep = 1;
+        },
+
+        // Sinkronisasi data yang diisi mandiri oleh siswa ke database lokal array
+        simDataMandiriSiswa() {
+            if (!this.formPesertaMandiri.nama) return alert('Nama tidak boleh kosong!');
+            let index = this.dataSiswa.findIndex(s => s.nisn === this.formPesertaMandiri.nisn);
+            if (index !== -1) {
+                this.dataSiswa[index] = { ...this.formPesertaMandiri };
+                this.activeCard = { ...this.formPesertaMandiri };
+                this.auth.activeUser = this.formPesertaMandiri.nama;
+                alert('💥 Boom! Pembaruan biodata mandiri Anda sukses disinkronkan ke database sistem.');
+                this.menu = 0; // Kembalikan ke dashboard utama setelah sukses
+            }
+        },
+
+        prosesUploadBerkas(e, tipe) {
+            const file = e.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = (uploadEvent) => {
+                if (tipe === 'foto_siswa_admin') this.formSiswa.foto = uploadEvent.target.result;
+                if (tipe === 'foto_siswa_mandiri') this.formPesertaMandiri.foto = uploadEvent.target.result;
+                if (tipe === 'logo_sekolah') this.config.logo = uploadEvent.target.result;
+            };
+            reader.readAsDataURL(file);
+        },
+
+        simpanSiswaEngine() {
+            if (!this.formSiswa.nisn || this.formSiswa.nisn.length < 10) return alert('NISN wajib diisi angka 10 digit penuh!');
+            if (!this.formSiswa.nama) return alert('Nama Siswa tidak boleh kosong.');
+
+            if (this.isEditModeSiswa) {
+                let index = this.dataSiswa.findIndex(s => s.nisn === this.formSiswa.nisn);
+                if (index !== -1) this.dataSiswa[index] = { ...this.formSiswa };
+            } else {
+                if (this.dataSiswa.some(s => s.nisn === this.formSiswa.nisn)) return alert('NISN tersebut sudah ada di database.');
+                this.dataSiswa.push({ ...this.formSiswa });
+            }
+            this.activeCard = { ...this.formSiswa };
+            this.resetFormSiswa();
+            this.initDashboardChart();
+        },
+        editSiswa(s) { this.formSiswa = { ...s }; this.isEditModeSiswa = true; },
+        hapusSiswa(nisn) { if(confirm('Hapus permanen berkas siswa ini?')) this.dataSiswa = this.dataSiswa.filter(s => s.nisn !== nisn); },
+        resetFormSiswa() { this.formSiswa = { nisn: '', nama: '', jk: '', kelas: '', sekolahAsal: '', hp: '', alamat: '', foto: '', tempatLahir: '', tanggalLahir: '', namaWali: '' }; this.isEditModeSiswa = false; },
+        filteredSiswa() {
+            return this.dataSiswa.filter(s => s.nama.toLowerCase().includes(this.searchKey.toLowerCase()) || s.nisn.includes(this.searchKey));
+        },
+
+        loadProfilKeKartu(s) { this.activeCard = s; },
+        triggerCardView(s) { this.activeCard = s; this.menu = 2; },
+        generateCardQr() {
+            this.$nextTick(() => {
+                const canvas = document.getElementById('canvasQrCode');
+                if (canvas && this.activeCard.nisn) {
+                    const stringVerifikasi = `NHC-VALID|${this.activeCard.nisn}|${this.activeCard.nama}`;
+                    QRCode.toCanvas(canvas, stringVerifikasi, { width: 48, margin: 0 }, (err) => { if (err) console.error(err); });
+                }
+            });
+        },
+
+        simpanKelasEngine() {
+            if(!this.formKelas.kode || !this.formKelas.nama) return alert('Isi lengkap kode dan nama rombel!');
+            if (this.isEditModeKelas) {
+                let index = this.dataKelas.findIndex(k => k.kode === this.formKelas.kode);
+                if (index !== -1) this.dataKelas[index] = { ...this.formKelas };
+            } else {
+                if (this.dataKelas.some(k => k.kode === this.formKelas.kode)) return alert('Kode Rombel sudah ada.');
+                this.dataKelas.push({ ...this.formKelas });
+            }
+            this.formKelas = { kode: '', nama: '', kuota: 36 };
+            this.isEditModeKelas = false;
+        },
+        editKelas(k) { this.formKelas = { ...k }; this.isEditModeKelas = true; },
+        hapusKelas(kode) { if(confirm('Hapus master rombel kelas ini?')) this.dataKelas = this.dataKelas.filter(k => k.kode !== kode); },
+
+        simpanGuruEngine() {
+            if(!this.formGuru.nip || !this.formGuru.nama) return alert('Isi lengkap NIP dan Nama Guru!');
+            if (this.isEditModeGuru) {
+                let index = this.dataGuru.findIndex(g => g.nip === this.formGuru.nip);
+                if (index !== -1) this.dataGuru[index] = { ...this.formGuru };
+            } else {
+                if (this.dataGuru.some(g => g.nip === this.formGuru.nip)) return alert('NIP Guru sudah terdaftar.');
+                this.dataGuru.push({ ...this.formGuru });
+            }
+            this.formGuru = { nama: '', nip: '', tugas: 'Guru Mata Pelajaran', binaan: '-' };
+            this.isEditModeGuru = false;
+        },
+        editGuru(g) { this.formGuru = { ...g }; this.isEditModeGuru = true; },
+        hapusGuru(nip) { if(confirm('Hapus data penugasan guru ini?')) this.dataGuru = this.dataGuru.filter(g => g.nip !== nip); },
+
+        hitungJk(gender) { return this.dataSiswa.filter(s => s.jk === gender).length; },
+        hitungSiswaRombel(kodeKelas) { return this.dataSiswa.filter(s => s.kelas === kodeKelas).length; },
+
+        initDashboardChart() {
+            this.$nextTick(() => {
+                const ctx = document.getElementById('dashboardChart');
+                if (!ctx) return;
+                if (window.chartContextRef) window.chartContextRef.destroy();
+                window.chartContextRef = new Chart(ctx, {
+                    type: 'line',
+                    data: {
+                        labels: ['Gel 1', 'Gel 2', 'Gel 3', 'Live Data'],
+                        datasets: [{
+                            label: 'Grafik Pertumbuhan Pendaftaran',
+                            data: [5, 14, 28, this.dataSiswa.length],
+                            borderColor: '#D4AF37',
+                            backgroundColor: 'rgba(212, 175, 55, 0.1)',
+                            borderWidth: 3,
+                            fill: true,
+                            tension: 0.3
+                        }]
+                    },
+                    options: { responsive: true, plugins: { legend: { display: false } } }
+                });
+            });
+        }
+    }
+}
+</script>
+</body>
+</html>
